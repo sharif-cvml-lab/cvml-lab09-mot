@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.optimize import linear_sum_assignment
+
+from assignment import linear_assignment
 
 MAX_TRAJECTORY_POINTS = 300
 
@@ -69,29 +70,22 @@ def association(
 
     Each match is a (track_index, detection_index) tuple. All lists are sorted.
     TODO: Replace the placeholder return with the following sequence:
-    1. Set num_tracks = len(tracks), num_detections = len(detections).
-       If either is zero, return ([], list(range(num_tracks)),
-       list(range(num_detections))).
+    1. Set num_tracks = len(tracks) and num_detections = len(detections).
     2. Create iou_matrix = np.zeros((num_tracks, num_detections), dtype=float).
        With nested loops over track_index then detection_index, fill each entry
        using compute_iou(tracks[track_index].box, detections[detection_index].box).
     3. Create valid = np.zeros((num_tracks, num_detections), dtype=bool).
        In nested loops mark an entry True only when the class IDs are equal and
        the corresponding IoU is >= iou_threshold.
-    4. Create score_matrix = np.zeros((num_tracks, num_detections + num_tracks),
-       dtype=float). In nested loops set each real detection entry to its IoU
-       if valid, otherwise to -1.0. The remaining dummy columns stay zero.
-    5. Call linear_sum_assignment(score_matrix, maximize=True), unpack its two
-       arrays as rows, columns. Iterate through zip(rows, columns), append
-       (int(row), int(column)) to matches only if column < num_detections and
-       valid[row, column] is True; sort matches using matches.sort().
-    6. Make sets of matched track and detection indices from matches. Build
-       unmatched_tracks and unmatched_detections by iterating over range() in
-       ascending order and retaining indices absent from the respective set.
-       Return matches, unmatched_tracks, unmatched_detections.
+    4. Create score_matrix = np.zeros((num_tracks, num_detections), dtype=float).
+       In nested loops set each entry to its IoU if valid, otherwise to -1.0.
+    5. Call the ready-made linear_assignment(score_matrix) function imported
+       above. It returns matches, unmatched_tracks, unmatched_detections, all
+       containing indices (not Track or Detection objects).
+    6. Return those three lists in the same order.
 
-    Dummy columns allow unmatched tracks. Invalid pairs cannot displace valid
-    pairs. SciPy resolves ties; zero-IoU pairs can tie with dummy choices.
+    Do not add dummy columns or call SciPy directly. The ready-made helper in
+    assignment.py handles unmatched tracks and detections internally.
     """
     return [], list(range(len(tracks))), list(range(len(detections)))
 

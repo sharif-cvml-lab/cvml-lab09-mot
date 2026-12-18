@@ -14,7 +14,7 @@ Track.update(detection), Track.mark_missed(), association(tracks, detections, io
 
 Students should modify only `mot.py`. 
 
-`Detection`, `Track.__init__`, `Track.center`, and `compute_iou` are already implemented. Build the IoU matrix yourself using `compute_iou`, then use SciPy's `linear_sum_assignment` to maximize total IoU. Only same-class pairs at or above the threshold are valid. Follow the sequence in the TODOs, including dummy columns for unmatched tracks. The results contain indices, not objects.
+`Detection`, `Track.__init__`, `Track.center`, and `compute_iou` are already implemented. In `association`, build the IoU matrix and the Boolean validity matrix yourself. Then build a score matrix with the IoU of valid pairs and `-1.0` for invalid pairs, and call the ready-made `linear_assignment(score_matrix)` function imported from `assignment.py`. It returns `matches`, `unmatched_tracks`, and `unmatched_detections` as indices (not objects). The return order is `matches, unmatched_tracks, unmatched_detections`. The helper handles the assignment details and unmatched cases internally; students do not need to add dummy columns or call SciPy directly.
 
 The expected processing pipeline is:
 
@@ -107,6 +107,7 @@ cvml-lab09-mot/
 ├── detector.py
 ├── annotation.py
 ├── config.py
+├── assignment.py          
 ├── assets/
 │   ├── README.md
 │   └── yolov5s.onnx          # pretrained model (not part of the code you edit)
@@ -122,6 +123,7 @@ cvml-lab09-mot/
 - `annotation.py` — visualization of detections, track colors, IDs and trajectories.
 - `config.py` — constants and shared parameter definitions.
 - `mot.py` — detection and track types, IoU helper, and student TODOs for track updates, association, and tracker updates.
+- `assignment.py` — ready-made maximum-score one-to-one assignment helper. It accepts the student-built score matrix and returns matched and unmatched indices; its internal dummy-column handling is not a student task.
 
 ## ⌨️ Keyboard Shortcuts
 
