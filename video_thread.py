@@ -12,8 +12,7 @@ from PyQt6.QtGui import QImage
 from annotation import annotate_detections, annotate_tracks
 from config import CAPTURE_HEIGHT, CAPTURE_WIDTH, DETECTION_COLOR, MODEL_PATH, TARGET_FPS, TrackingParameters
 from detector import YoloDetector
-from mot import Tracker
-from tracking_types import Detection
+from mot import Detection, Tracker
 
 
 def bgr_to_qimage(frame: np.ndarray) -> QImage:

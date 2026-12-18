@@ -6,13 +6,15 @@ This project provides a real-time PyQt6 application ("Multi-Object Tracking Play
 
 ## 🎯 Assignment Objectives
 
-In every frame the detector returns a list of boxes with no memory of the previous frame. Your tracker must decide which detection belongs to which known object, give new objects a new ID, and forget objects that disappeared. In this lab you will complete one method located in `mot.py`:
+In every frame the detector returns a list of boxes with no memory of the previous frame. Your tracker must decide which detection belongs to which known object, give new objects a new ID, and forget objects that disappeared. Complete the TODOs in `mot.py`:
 
 ```
-Tracker.update(detections)
+Track.update(detection), Track.mark_missed(), association(tracks, detections, iou_threshold), Tracker.update(detections)
 ```
 
 Students should modify only `mot.py`. 
+
+`Detection`, `Track.__init__`, `Track.center`, and `compute_iou` are already implemented. Build the IoU matrix yourself using `compute_iou`, then use SciPy's `linear_sum_assignment` to maximize total IoU. Only same-class pairs at or above the threshold are valid. Follow the sequence in the TODOs, including dummy columns for unmatched tracks. The results contain indices, not objects.
 
 The expected processing pipeline is:
 
@@ -81,7 +83,7 @@ python main.py
 
 ## 🎮 Using the Application
 
-Until you finish `Tracker.update`, the **Detection View** works and the **Tracking View** shows no tracks (placeholder behavior). Move a person or object in front of the camera, or upload a video of people walking.
+Until you finish the TODOs, the **Detection View** works and the **Tracking View** shows no tracks (placeholder behavior). Move a person or object in front of the camera, or upload a video of people walking.
 
 - **Association IoU:** minimum overlap between a track and a detection to be matched. Too high: fast objects get new IDs. Too low: different objects steal each other's IDs.
 - **Max missed frames:** how long a track survives without a matching detection. Too small: identities break after short occlusions. Too large: ghost tracks stay.
@@ -101,7 +103,6 @@ cvml-lab09-mot/
 ├── gui.py
 ├── video_thread.py
 ├── detector.py
-├── tracking_types.py
 ├── annotation.py
 ├── config.py
 ├── assets/
@@ -116,10 +117,9 @@ cvml-lab09-mot/
 - `gui.py` — PyQt6 user interface, controls, themes, persistence, and rendering.
 - `video_thread.py` — capture and real-time processing loop; calls the detector and your tracker.
 - `detector.py` — ONNX model loading, pre-processing, decoding and detector NMS.
-- `tracking_types.py` — `Detection`, `Track` and `compute_iou` used by your tracker.
 - `annotation.py` — visualization of detections, track colors, IDs and trajectories.
 - `config.py` — constants and shared parameter definitions.
-- `mot.py` — `Tracker` class (`__init__` ready, `update` is your implementation).
+- `mot.py` — detection and track types, IoU helper, and student TODOs for track updates, association, and tracker updates.
 
 ## ⌨️ Keyboard Shortcuts
 

@@ -6,12 +6,12 @@ import cv2
 import numpy as np
 
 from config import COCO_CLASSES, LOST_COLOR
+from mot import Track
 
 
 def _class_name(class_id: int, class_names) -> str:
     names = class_names if class_names is not None else COCO_CLASSES
     return names[class_id] if 0 <= class_id < len(names) else f"class {class_id}"
-from tracking_types import Track
 
 
 def track_color(track_id: int) -> tuple[int, int, int]:
