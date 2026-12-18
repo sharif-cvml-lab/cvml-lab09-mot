@@ -81,6 +81,8 @@ pip install -r requirements.txt
 python main.py
 ```
 
+By default, the application opens `assets/Demo1.mp4` and selects the `person` class. Set `DEFAULT_SOURCE_TYPE` to `"camera"` or `"file"` and change `DEFAULT_VIDEO_PATH` in `config.py` to choose the startup source. Saved class selections are restored on subsequent runs; use Reset to restore the default class filter.
+
 ## 🎮 Using the Application
 
 Until you finish the TODOs, the **Detection View** works and the **Tracking View** shows no tracks (placeholder behavior). Move a person or object in front of the camera, or upload a video of people walking.

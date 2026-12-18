@@ -5,13 +5,18 @@ import colorsys
 import cv2
 import numpy as np
 
-from config import COCO_CLASSES, LOST_COLOR
+from config import CAPTURE_HEIGHT, CAPTURE_WIDTH, COCO_CLASSES, LOST_COLOR
 from mot import Track
 
 
 def _class_name(class_id: int, class_names) -> str:
     names = class_names if class_names is not None else COCO_CLASSES
     return names[class_id] if 0 <= class_id < len(names) else f"class {class_id}"
+
+
+def _annotation_scale(frame: np.ndarray) -> float:
+    height, width = frame.shape[:2]
+    return max(height, width) / max(CAPTURE_HEIGHT, CAPTURE_WIDTH)
 
 
 def track_color(track_id: int) -> tuple[int, int, int]:
@@ -32,12 +37,18 @@ def annotate_detections(
 ) -> np.ndarray:
     """Draw detector boxes with 'class confidence' labels on a copy of the frame."""
     output = frame.copy()
+    scale = _annotation_scale(frame)
+    line_thickness = max(1, round(thickness * scale))
+    text_thickness = max(1, round(2 * scale))
+    font_scale = 0.55 * scale
+    label_min_y = round(20 * scale)
+    label_offset = round(8 * scale)
     for box, score, class_id in zip(boxes, scores, class_ids):
         x1, y1, x2, y2 = (int(round(v)) for v in box)
-        cv2.rectangle(output, (x1, y1), (x2, y2), color, thickness)
+        cv2.rectangle(output, (x1, y1), (x2, y2), color, line_thickness)
         label = f"{_class_name(int(class_id), class_names)} {float(score):.2f}"
-        cv2.putText(output, label, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55, color, 2, cv2.LINE_AA)
+        cv2.putText(output, label, (x1, max(label_min_y, y1 - label_offset)), cv2.FONT_HERSHEY_SIMPLEX,
+                    font_scale, color, text_thickness, cv2.LINE_AA)
     return output
 
 
@@ -53,18 +64,24 @@ def annotate_tracks(
     Tracks that are currently lost (missed > 0) are drawn in gray at their last known position.
     """
     output = frame.copy()
+    scale = _annotation_scale(frame)
+    line_thickness = max(1, round(2 * scale))
+    lost_thickness = max(1, round(scale))
+    font_scale = 0.6 * scale
+    label_min_y = round(20 * scale)
+    label_offset = round(8 * scale)
     for track in tracks:
         lost = track.missed > 0
         color = LOST_COLOR if lost else track_color(track.id)
 
         if show_trajectories and len(track.trajectory) > 1:
             points = np.asarray(track.trajectory[-trajectory_length:], dtype=np.int32).reshape(-1, 1, 2)
-            cv2.polylines(output, [points], False, color, 2, cv2.LINE_AA)
+            cv2.polylines(output, [points], False, color, line_thickness, cv2.LINE_AA)
 
         x1, y1, x2, y2 = (int(round(v)) for v in track.box)
-        cv2.rectangle(output, (x1, y1), (x2, y2), color, 1 if lost else 2)
+        cv2.rectangle(output, (x1, y1), (x2, y2), color, lost_thickness if lost else line_thickness)
         if show_ids:
             label = f"ID {track.id}" + (" lost" if lost else "")
-            cv2.putText(output, label, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.6, color, 2, cv2.LINE_AA)
+            cv2.putText(output, label, (x1, max(label_min_y, y1 - label_offset)), cv2.FONT_HERSHEY_SIMPLEX,
+                        font_scale, color, line_thickness, cv2.LINE_AA)
     return output

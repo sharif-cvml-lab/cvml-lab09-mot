@@ -32,6 +32,7 @@ from config import (
     COCO_CLASSES,
     DEFAULT_ASSOCIATION_IOU_PERCENT,
     DEFAULT_CAMERA_INDEX,
+    DEFAULT_CLASSES,
     DEFAULT_CONFIDENCE_PERCENT,
     DEFAULT_DETECTION_NMS_PERCENT,
     DEFAULT_MAX_AGE,
@@ -39,8 +40,10 @@ from config import (
     DEFAULT_SETTINGS_MESSAGE,
     DEFAULT_SHOW_IDS,
     DEFAULT_SHOW_TRAJECTORIES,
+    DEFAULT_SOURCE_TYPE,
     DEFAULT_THEME,
     DEFAULT_TRAJECTORY_LENGTH,
+    DEFAULT_VIDEO_PATH,
     FILE_FILTER,
     MODEL_PATH,
     ORGANIZATION_NAME,
@@ -272,8 +275,8 @@ class AppWindow(QMainWindow):
 
         self.settings = QSettings(ORGANIZATION_NAME, APP_NAME)
         self.video_thread: VideoThread | None = None
-        self.selected_file = ""
-        self.source_type = "camera"
+        self.selected_file = str(DEFAULT_VIDEO_PATH)
+        self.source_type = DEFAULT_SOURCE_TYPE
         self.theme = DEFAULT_THEME
         self.model_path = str(MODEL_PATH)  # the model that is (or will be) loaded
         self._closing = False
@@ -416,14 +419,14 @@ class AppWindow(QMainWindow):
         self.browse_button.clicked.connect(self._browse_file)
         self.upload_button = QPushButton("Upload")
         self.upload_button.setObjectName("accent")
-        self.upload_button.setEnabled(False)
+        self.upload_button.setEnabled(bool(self.selected_file))
         self.upload_button.clicked.connect(self._upload_selected_file)
         camera_buttons.addWidget(self.webcam_button)
         camera_buttons.addWidget(self.browse_button)
         camera_buttons.addWidget(self.upload_button)
         source_layout.addLayout(camera_buttons)
 
-        self.file_label = QLabel("No offline video selected")
+        self.file_label = QLabel(f"Selected: {Path(self.selected_file).name}")
         self.file_label.setObjectName("Muted")
         self.file_label.setWordWrap(True)
         source_layout.addWidget(self.file_label)
@@ -470,7 +473,7 @@ class AppWindow(QMainWindow):
         for name in COCO_CLASSES:
             item = QListWidgetItem(name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked)
+            item.setCheckState(Qt.CheckState.Checked if name in DEFAULT_CLASSES else Qt.CheckState.Unchecked)
             self.class_list.addItem(item)
         class_layout.addWidget(self.class_list)
         class_buttons = QHBoxLayout()
@@ -623,7 +626,7 @@ class AppWindow(QMainWindow):
         for name in names:
             item = QListWidgetItem(name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Checked)
+            item.setCheckState(Qt.CheckState.Checked if name in DEFAULT_CLASSES else Qt.CheckState.Unchecked)
             self.class_list.addItem(item)
         self.class_list.blockSignals(False)
         self._parameters_changed()
@@ -706,7 +709,8 @@ class AppWindow(QMainWindow):
         self.trajectory_check.setChecked(DEFAULT_SHOW_TRAJECTORIES)
         self.class_list.blockSignals(True)
         for index in range(self.class_list.count()):
-            self.class_list.item(index).setCheckState(Qt.CheckState.Checked)
+            item = self.class_list.item(index)
+            item.setCheckState(Qt.CheckState.Checked if item.text() in DEFAULT_CLASSES else Qt.CheckState.Unchecked)
         self.class_list.blockSignals(False)
         self._restoring = False
         if self.video_thread is not None and Path(self.model_path) != Path(MODEL_PATH):
@@ -756,12 +760,14 @@ class AppWindow(QMainWindow):
         self.trajectory_slider.set_value(int(s.value("trajectory_length", DEFAULT_TRAJECTORY_LENGTH)))
         self.ids_check.setChecked(s.value("show_ids", DEFAULT_SHOW_IDS, bool))
         self.trajectory_check.setChecked(s.value("show_trajectories", DEFAULT_SHOW_TRAJECTORIES, bool))
-        unchecked = str(s.value("unchecked_classes", "") or "")
-        self.class_list.blockSignals(True)
-        for token in unchecked.split(","):
-            if token.strip().isdigit() and int(token) < self.class_list.count():
-                self.class_list.item(int(token)).setCheckState(Qt.CheckState.Unchecked)
-        self.class_list.blockSignals(False)
+        if s.contains("unchecked_classes"):
+            unchecked = str(s.value("unchecked_classes", "") or "")
+            unchecked_indices = {int(token) for token in unchecked.split(",") if token.strip().isdigit()}
+            self.class_list.blockSignals(True)
+            for index in range(self.class_list.count()):
+                state = Qt.CheckState.Unchecked if index in unchecked_indices else Qt.CheckState.Checked
+                self.class_list.item(index).setCheckState(state)
+            self.class_list.blockSignals(False)
         self._restoring = False
         self.settings_label.setText("Settings: Restored")
 
