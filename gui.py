@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QSize, Qt
@@ -721,11 +722,6 @@ class AppWindow(QMainWindow):
     def _save_settings(self) -> None:
         if not hasattr(self, "trajectory_check"):
             return
-        unchecked = [
-            str(index)
-            for index in range(self.class_list.count())
-            if self.class_list.item(index).checkState() != Qt.CheckState.Checked
-        ]
         self.settings.setValue("camera_index", self.camera_spin.value())
         self.settings.setValue("theme", self.theme)
         self.settings.setValue("model_path", self.model_path)
@@ -737,7 +733,13 @@ class AppWindow(QMainWindow):
         self.settings.setValue("trajectory_length", self.trajectory_slider.value())
         self.settings.setValue("show_ids", self.ids_check.isChecked())
         self.settings.setValue("show_trajectories", self.trajectory_check.isChecked())
-        self.settings.setValue("unchecked_classes", ",".join(unchecked))
+        selected_classes = [
+            self.class_list.item(index).text()
+            for index in range(self.class_list.count())
+            if self.class_list.item(index).checkState() == Qt.CheckState.Checked
+        ]
+        self.settings.setValue("selected_classes", json.dumps(selected_classes))
+        self.settings.remove("unchecked_classes")
         self.settings.sync()
         self.settings_label.setText("Settings: Saved")
 
@@ -760,14 +762,25 @@ class AppWindow(QMainWindow):
         self.trajectory_slider.set_value(int(s.value("trajectory_length", DEFAULT_TRAJECTORY_LENGTH)))
         self.ids_check.setChecked(s.value("show_ids", DEFAULT_SHOW_IDS, bool))
         self.trajectory_check.setChecked(s.value("show_trajectories", DEFAULT_SHOW_TRAJECTORIES, bool))
-        if s.contains("unchecked_classes"):
-            unchecked = str(s.value("unchecked_classes", "") or "")
-            unchecked_indices = {int(token) for token in unchecked.split(",") if token.strip().isdigit()}
-            self.class_list.blockSignals(True)
-            for index in range(self.class_list.count()):
-                state = Qt.CheckState.Unchecked if index in unchecked_indices else Qt.CheckState.Checked
-                self.class_list.item(index).setCheckState(state)
-            self.class_list.blockSignals(False)
+        if s.contains("selected_classes"):
+            try:
+                selected_classes = set(json.loads(str(s.value("selected_classes", "[]"))))
+            except (TypeError, ValueError):
+                selected_classes = set(DEFAULT_CLASSES)
+        else:
+            # Migrate legacy settings: their empty "unchecked_classes" value
+            # meant every class was enabled, which conflicts with the new default.
+            selected_classes = set(DEFAULT_CLASSES)
+            s.remove("unchecked_classes")
+            s.setValue("selected_classes", json.dumps(list(DEFAULT_CLASSES)))
+
+        self.class_list.blockSignals(True)
+        for index in range(self.class_list.count()):
+            item = self.class_list.item(index)
+            item.setCheckState(
+                Qt.CheckState.Checked if item.text() in selected_classes else Qt.CheckState.Unchecked
+            )
+        self.class_list.blockSignals(False)
         self._restoring = False
         self.settings_label.setText("Settings: Restored")
 
